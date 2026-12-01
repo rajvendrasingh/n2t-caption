@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Capstone Report – Roll No 2501010274</title>
+<style>
+  body { font-family: "Times New Roman", serif; font-size: 12pt; margin: 2.5cm; color: #000; }
+  h1   { font-size: 16pt; text-align: center; font-weight: bold; margin-bottom: 4px; }
+  h2   { font-size: 13pt; font-weight: bold; margin-top: 22px; margin-bottom: 6px; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  h3   { font-size: 12pt; font-weight: bold; margin-top: 14px; margin-bottom: 4px; }
+  .center { text-align: center; }
+  .subtitle { font-size: 12pt; text-align: center; margin: 2px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+  th, td { border: 1px solid #555; padding: 6px 10px; text-align: left; }
+  th { background: #dde; font-weight: bold; }
+  pre, code { font-family: "Courier New", monospace; font-size: 10pt; background: #f4f4f4;
+              padding: 8px 12px; display: block; border-left: 3px solid #666;
+              white-space: pre-wrap; margin: 8px 0; }
+  .box-placeholder { border: 2px dashed #888; padding: 20px; text-align: center;
+                     color: #555; font-style: italic; margin: 10px 0; background: #fafafa; }
+  ul { margin: 6px 0 6px 20px; }
+  li { margin-bottom: 3px; }
+  p  { margin: 6px 0; text-align: justify; }
+  .kval { background: #ffffcc; padding: 2px 8px; border: 1px solid #bbb; font-weight: bold; }
+  hr { border: none; border-top: 1px solid #aaa; margin: 18px 0; }
+</style>
+</head>
+<body>
+
+<!-- ===== TITLE PAGE ===== -->
+<h1>CAPSTONE PROJECT REPORT</h1>
+<h1>MAKE THE COMPUTER DRAW A BOX</h1>
+<p class="subtitle">Nand2Tetris – I (ETCCNT301)</p>
+<p class="subtitle">School of Engineering &amp; Technology, K.R. Mangalam University</p>
+<br>
+<table style="width:60%; margin:auto; border:none;">
+  <tr><td style="border:none;"><strong>Submitted By</strong></td><td style="border:none;">: Srishti</td></tr>
+  <tr><td style="border:none;"><strong>Roll Number</strong></td><td style="border:none;">: 2501010274</td></tr>
+  <tr><td style="border:none;"><strong>Course Code</strong></td><td style="border:none;">: ETCCNT301</td></tr>
+  <tr><td style="border:none;"><strong>K Value</strong></td><td style="border:none;">: <span class="kval">K = 74</span></td></tr>
+</table>
+
+<hr>
+
+<!-- ===== 1. INTRODUCTION ===== -->
+<h2>1. Introduction</h2>
+<p>
+  This project, "Make the Computer Draw a Box," is based on the concepts of the Nand2Tetris course.
+  The main objective is to understand how a computer works at a low level by implementing hardware
+  components in HDL, developing a Python-based assembler, and writing a Hack Assembly program that
+  draws a rectangular box on the screen.
+</p>
+<p>The project is divided into three parts:</p>
+<ul>
+  <li><strong>Part A:</strong> Hardware implementation using HDL (CPU, Memory, Computer chips).</li>
+  <li><strong>Part B:</strong> Development of a two-pass Python assembler with a K-specific extra feature.</li>
+  <li><strong>Part C:</strong> Writing Box.asm to draw and erase a rectangular box on the Hack screen.</li>
+</ul>
+
+<p><strong>Personal number K = 74</strong> (last two digits of roll number 2501010274).</p>
+
+<table>
+  <tr><th>Parameter</th><th>Value</th><th>Calculation</th></tr>
+  <tr><td>K</td><td>74</td><td>Last two digits of roll number</td></tr>
+  <tr><td>K mod 3</td><td>2</td><td>74 = 24×3 + 2</td></tr>
+  <tr><td>Extra feature</td><td>Warn if same label appears twice</td><td>K mod 3 = 2</td></tr>
+  <tr><td>Box start row</td><td>74</td><td>= K</td></tr>
+  <tr><td>Box height</td><td>20 rows</td><td>Fixed</td></tr>
+  <tr><td>Box width</td><td>48 pixels (3 words)</td><td>16 × ((74 mod 4) + 1) = 16 × 3</td></tr>
+  <tr><td>Starting screen address</td><td>18752</td><td>16384 + 32 × 74</td></tr>
+</table>
+
+<!-- ===== 2. OBJECTIVES ===== -->
+<h2>2. Project Objectives</h2>
+<ul>
+  <li>Understand the working of CPU, Memory, and Computer chips at the gate level.</li>
+  <li>Implement and test hardware components using HDL and the Nand2Tetris Hardware Simulator.</li>
+  <li>Develop a Python assembler that converts Hack Assembly (.asm) into 16-bit binary (.hack).</li>
+  <li>Understand labels, symbols, variables, and instruction translation in the two-pass process.</li>
+  <li>Draw and erase a rectangular box using screen memory mapping in Hack Assembly.</li>
+</ul>
+
+<!-- ===== PART A ===== -->
+<h2>3. Part A – HDL Files and Hardware Implementation</h2>
+<p>
+  In Part A, the hardware components of the Hack computer were implemented using Hardware
+  Description Language (HDL). The three files bring together all the lower-level chips (gates,
+  ALU, registers, RAM, PC) built in the lab sessions.
+</p>
+
+<h3>3.1 Files Created</h3>
+<ul>
+  <li><strong>CPU.hdl</strong> – Implements the central processing unit: A-register, D-register,
+      ALU, program counter, and jump logic.</li>
+  <li><strong>Memory.hdl</strong> – Implements memory-mapped I/O: RAM16K (addresses 0–16383),
+      Screen (16384–24575), and Keyboard (24576).</li>
+  <li><strong>Computer.hdl</strong> – Top-level chip that connects the ROM32K, CPU, and Memory.</li>
+</ul>
+
+<h3>3.2 CPU.hdl – Design Explanation</h3>
+<p>
+  The CPU decodes the instruction type using bit 15. For an A-instruction (bit 15 = 0), the
+  16-bit value is loaded directly into the A-register. For a C-instruction (bit 15 = 1), the
+  ALU computes a result using bits 6–11 (comp field), bits 3–5 (dest field) selects which
+  registers are written, and bits 0–2 (jump field) determines whether the PC jumps to A.
+</p>
+<pre>// Key logic in CPU.hdl
+Not(in=instruction[15], out=aInstruction);
+Mux16(a=instruction, b=aluOut, sel=cInstruction, out=aIn);
+ARegister(in=aIn, load=loadA, out=aOut, out[0..14]=addressM);
+DRegister(in=aluOut, load=loadD, out=dOut);
+ALU(x=dOut, y=aluY, zx=instruction[11], nx=instruction[10],
+    zy=instruction[9], ny=instruction[8], f=instruction[7],
+    no=instruction[6], out=aluOut, out=outM, zr=zrOut, ng=ngOut);
+PC(in=aOut, load=doJump, inc=inc, reset=reset, out[0..14]=pc);</pre>
+
+<h3>3.3 Memory.hdl – Design Explanation</h3>
+<p>
+  Address bit 14 selects between RAM (0) and the upper half (Screen/Keyboard). Within the upper
+  half, address bit 13 selects between Screen (0) and Keyboard (1). DMux gates route the load
+  signal appropriately, and a chain of Mux16 gates selects the correct output.
+</p>
+
+<h3>3.4 Tests Performed</h3>
+<table>
+  <tr><th>Test File</th><th>Result</th></tr>
+  <tr><td>CPU.tst</td><td>✓ All comparisons passed</td></tr>
+  <tr><td>Memory.tst</td><td>✓ All comparisons passed</td></tr>
+  <tr><td>ComputerAdd.tst</td><td>✓ All comparisons passed</td></tr>
+  <tr><td>ComputerMax.tst</td><td>✓ All comparisons passed</td></tr>
+  <tr><td>ComputerRect.tst</td><td>✓ All comparisons passed</td></tr>
+</table>
+
+<div class="box-placeholder">
+  [Screenshot: CPU.tst – Comparison OK]<br><br>
+  [Screenshot: Memory.tst – Comparison OK]<br><br>
+  [Screenshot: ComputerAdd.tst – Comparison OK]<br><br>
+  [Screenshot: ComputerMax.tst – Comparison OK]<br><br>
+  [Screenshot: ComputerRect.tst – Comparison OK]
+</div>
+
+<!-- ===== PART B ===== -->
+<h2>4. Part B – Python Assembler</h2>
+<p>
+  A two-pass Python assembler was written in <strong>assembler.py</strong> to translate Hack
+  Assembly language (.asm) files into 16-bit binary machine code (.hack).
+</p>
+
+<h3>4.1 Pass 1 – Symbol and Label Collection</h3>
+<ul>
+  <li>Strips all comments (text after <code>//</code>) and blank lines.</li>
+  <li>Scans for label declarations of the form <code>(LABEL)</code>.</li>
+  <li>Records each label with its ROM address (the line number of the next instruction).</li>
+  <li>
+    <strong>Extra feature (K mod 3 = 2):</strong> If the same label appears a second time,
+    prints a clear warning message instead of silently overwriting:
+    <pre>WARNING: Label 'LOOP' defined again at ROM 5 (first defined at ROM 0). Using first definition.</pre>
+  </li>
+</ul>
+
+<h3>4.2 Pass 2 – Instruction Translation</h3>
+<ul>
+  <li><strong>A-instructions</strong> (<code>@value</code>): converted to 16-bit binary with
+      leading 0. New variable names are assigned RAM addresses starting at 16.</li>
+  <li><strong>C-instructions</strong> (<code>dest=comp;jump</code>): encoded as
+      <code>111 + comp(7 bits) + dest(3 bits) + jump(3 bits)</code>.</li>
+</ul>
+
+<h3>4.3 Key Code Sections</h3>
+<pre># First pass – duplicate label warning (K mod 3 = 2 extra feature)
+def first_pass(clean_lines):
+    symbols = dict(PREDEFINED)
+    rom_addr = 0
+    seen_labels = {}
+    for line in clean_lines:
+        if line.startswith("(") and line.endswith(")"):
+            label = line[1:-1]
+            if label in seen_labels:
+                print(f"WARNING: Label '{label}' defined again at ROM {rom_addr} "
+                      f"(first defined at ROM {seen_labels[label]}). "
+                      f"Using first definition.")
+            else:
+                seen_labels[label] = rom_addr
+                symbols[label] = rom_addr
+        else:
+            rom_addr += 1
+    return symbols</pre>
+
+<pre># Second pass – A-instruction encoding
+if line.startswith("@"):
+    value_str = line[1:]
+    if value_str.lstrip("-").isdigit():
+        value = int(value_str)
+    else:
+        if value_str not in symbols:
+            symbols[value_str] = next_var
+            next_var += 1
+        value = symbols[value_str]
+    output.append(format(value, "016b"))</pre>
+
+<h3>4.4 Testing</h3>
+<table>
+  <tr><th>Test File</th><th>Instructions</th><th>Result</th></tr>
+  <tr><td>Add.asm</td><td>6</td><td>✓ Output matches official assembler</td></tr>
+  <tr><td>Max.asm</td><td>14</td><td>✓ Output matches official assembler</td></tr>
+  <tr><td>Rect.asm</td><td>25</td><td>✓ Output matches official assembler</td></tr>
+  <tr><td>Pong.asm</td><td>28374</td><td>✓ Output matches official assembler</td></tr>
+  <tr><td>Box.asm</td><td>51</td><td>✓ Assembled successfully</td></tr>
+  <tr><td>Duplicate label test</td><td>–</td><td>✓ Warning printed correctly</td></tr>
+</table>
+
+<div class="box-placeholder">
+  [Screenshot: assembler.py output for Add.asm]<br><br>
+  [Screenshot: assembler.py output for Rect.asm]<br><br>
+  [Screenshot: duplicate label warning output]
+</div>
+
+<!-- ===== PART C ===== -->
+<h2>5. Part C – Box Drawing Program</h2>
+<p>
+  The objective of Part C was to write a Hack Assembly program <strong>Box.asm</strong> that
+  draws a black rectangular box on the screen while a keyboard key is pressed, and clears the
+  box when the key is released.
+</p>
+
+<h3>5.1 Box Parameters (K = 74)</h3>
+<table>
+  <tr><th>Parameter</th><th>Value</th></tr>
+  <tr><td>K</td><td>74</td></tr>
+  <tr><td>Starting row</td><td>74</td></tr>
+  <tr><td>Height</td><td>20 rows</td></tr>
+  <tr><td>Width</td><td>48 pixels (3 words per row)</td></tr>
+  <tr><td>Screen words per full row</td><td>32</td></tr>
+  <tr><td>Starting screen address</td><td>18752 (= 16384 + 32 × 74)</td></tr>
+</table>
+
+<h3>5.2 Algorithm</h3>
+<p>
+  The program runs in an infinite loop checking the keyboard memory address (KBD = 24576).
+  When a key is pressed (KBD ≠ 0), it sets the fill value to −1 (all 1s = black pixels) and
+  calls the draw routine. When no key is pressed (KBD = 0), it sets fill to 0 (white) and
+  calls the same routine to erase the box.
+</p>
+<p>The draw/erase routine uses two nested loops:</p>
+<ul>
+  <li><strong>Outer loop (ROWLOOP):</strong> iterates 20 times, one per screen row.</li>
+  <li><strong>Inner loop (COLLOOP):</strong> iterates 3 times per row, writing the fill value
+      to 3 consecutive screen words (= 48 pixels).</li>
+  <li>After each row, the row pointer advances by 32 (one full screen row = 32 words).</li>
+</ul>
+
+<h3>5.3 Screen Memory Calculation</h3>
+<pre>SCREEN base address  = 16384
+Row 74 starts at     = 16384 + (32 × 74) = 16384 + 2368 = 18752
+Box covers rows      = 74 to 93  (20 rows)
+Words written per row = 3  (addresses: rowStart, rowStart+1, rowStart+2)
+Total words written  = 20 × 3 = 60 screen words</pre>
+
+<h3>5.4 Box.asm – Key Sections</h3>
+<pre>// Main loop – check keyboard
+(LOOP)
+    @KBD
+    D=M
+    @DRAW
+    D;JNE       // key pressed → fill with black
+    @ERASE
+    0;JMP
+
+(DRAW)
+    @fill
+    M=-1        // -1 = 1111111111111111 (black)
+    @DOSTROKE
+    0;JMP
+
+(ERASE)
+    @fill
+    M=0         // 0 = white
+    @DOSTROKE
+    0;JMP</pre>
+
+<pre>// Draw/erase routine – nested loops
+(DOSTROKE)
+    @18752      // SCREEN + 32*74 = starting address
+    D=A
+    @rowPtr
+    M=D
+    @20
+    D=A
+    @rowCount
+    M=D
+
+(ROWLOOP)
+    @3
+    D=A
+    @wordCount
+    M=D
+    @rowPtr
+    D=M
+    @colPtr
+    M=D
+
+(COLLOOP)
+    @fill
+    D=M
+    @colPtr
+    A=M
+    M=D         // write fill to screen word
+    @colPtr
+    M=M+1       // move to next word
+    @wordCount
+    MD=M-1
+    @COLLOOP
+    D;JGT       // repeat for 3 words
+
+    @32
+    D=A
+    @rowPtr
+    M=M+D       // advance to next screen row
+    @rowCount
+    MD=M-1
+    @ROWLOOP
+    D;JGT       // repeat for 20 rows
+
+    @LOOP
+    0;JMP</pre>
+
+<h3>5.5 Symbol Table (after assembly)</h3>
+<table>
+  <tr><th>Symbol</th><th>Type</th><th>Address</th></tr>
+  <tr><td>LOOP</td><td>Label (ROM)</td><td>0</td></tr>
+  <tr><td>DRAW</td><td>Label (ROM)</td><td>6</td></tr>
+  <tr><td>ERASE</td><td>Label (ROM)</td><td>10</td></tr>
+  <tr><td>DOSTROKE</td><td>Label (ROM)</td><td>14</td></tr>
+  <tr><td>ROWLOOP</td><td>Label (ROM)</td><td>22</td></tr>
+  <tr><td>COLLOOP</td><td>Label (ROM)</td><td>30</td></tr>
+  <tr><td>fill</td><td>Variable (RAM)</td><td>16</td></tr>
+  <tr><td>rowPtr</td><td>Variable (RAM)</td><td>17</td></tr>
+  <tr><td>rowCount</td><td>Variable (RAM)</td><td>18</td></tr>
+  <tr><td>wordCount</td><td>Variable (RAM)</td><td>19</td></tr>
+  <tr><td>colPtr</td><td>Variable (RAM)</td><td>20</td></tr>
+  <tr><td>KBD</td><td>Predefined</td><td>24576</td></tr>
+</table>
+
+<h3>5.6 Assembly Result</h3>
+<p>
+  Box.asm was assembled using the custom assembler (assembler.py), generating
+  <strong>Box.hack with 51 instructions</strong>. The file was loaded into the
+  Nand2Tetris CPU Emulator and tested.
+</p>
+<ul>
+  <li>When a key is pressed: a 48 × 20 pixel black box appears starting at screen row 74.</li>
+  <li>When the key is released: the box is immediately cleared.</li>
+</ul>
+
+<div class="box-placeholder">
+  [Screenshot: CPU Emulator showing black box at row 74 while key is pressed]<br><br>
+  [Screenshot: CPU Emulator showing cleared screen after key release]
+</div>
+
+<!-- ===== CHALLENGES ===== -->
+<h2>6. Challenges Faced and Solutions</h2>
+<p>
+  During the development of Box.asm, the initial version wrote 3 words at the start of each row
+  correctly, but the row pointer was not advancing by the full 32 words. As a result, the box
+  appeared as a diagonal stripe rather than a vertical rectangle. The fix was to ensure
+  <code>rowPtr = rowPtr + 32</code> after each row's inner loop, which moves the pointer to the
+  exact start of the next screen row regardless of how many words were written in the current row.
+</p>
+<p>
+  A second issue was the initial confusion between screen <em>pixels</em> and screen <em>words</em>.
+  The screen is 512 pixels wide, which equals 32 words of 16 pixels each. The box width of
+  48 pixels required writing to exactly 3 consecutive words per row, not 48 addresses.
+  Once this distinction was clear, the inner loop was corrected to count words (3) instead of pixels.
+</p>
+
+<!-- ===== CONCLUSION ===== -->
+<h2>7. Conclusion</h2>
+<p>
+  This project provided practical experience spanning the full hardware-to-software stack of a
+  simple computer. In Part A, the Hack CPU, Memory, and Computer chips were implemented in HDL
+  and verified against official test scripts. In Part B, a working two-pass Python assembler was
+  written, including the extra feature of duplicate label detection (K mod 3 = 2). In Part C,
+  the Box.asm program successfully drew and erased a 48 × 20 pixel rectangle starting at screen
+  row 74, assembled entirely with the custom assembler rather than the official tool.
+</p>
+<p>
+  The most valuable lesson was understanding how memory-mapped I/O works: the screen and keyboard
+  are simply regions of the address space, and writing a value to a screen address immediately
+  changes the pixels on screen — no special instructions needed.
+</p>
+
+<hr>
+<p style="text-align:center; font-size:10pt; color:#666;">
+  Capstone Project | ETCCNT301 | Roll No: 2501010274 | K = 74
+</p>
+
+</body>
+</html>

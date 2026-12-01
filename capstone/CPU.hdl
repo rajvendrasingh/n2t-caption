@@ -1,0 +1,70 @@
+// CPU.hdl – Hack CPU implementation
+// Roll No: 2501010274  K = 74
+
+CHIP CPU {
+    IN  inM[16],         // M value input  (M = contents of RAM[A])
+        instruction[16], // Instruction for execution
+        reset;           // Signals whether to restart the current
+                         // program (reset==1) or continue executing
+                         // the current program (reset==0).
+
+    OUT outM[16],        // M value output
+        writeM,          // Write to M?
+        addressM[15],    // Address in data memory (of M)
+        pc[15];          // address of next instruction
+
+    PARTS:
+    // Decode instruction type
+    // instruction[15] = 0 => A-instruction, 1 => C-instruction
+    Not(in=instruction[15], out=aInstruction);
+    Not(in=aInstruction,    out=cInstruction);
+
+    // A register: load if A-instruction OR if dest includes A (bit 5)
+    And(a=cInstruction, b=instruction[5], out=cToA);
+    Or(a=aInstruction,  b=cToA,           out=loadA);
+    Mux16(a=instruction, b=aluOut, sel=cInstruction, out=aIn);
+    ARegister(in=aIn, load=loadA, out=aOut, out[0..14]=addressM);
+
+    // D register: load if C-instruction and dest includes D (bit 4)
+    And(a=cInstruction, b=instruction[4], out=loadD);
+    DRegister(in=aluOut, load=loadD, out=dOut);
+
+    // ALU input y: A or M depending on a-bit (instruction[12])
+    Mux16(a=aOut, b=inM, sel=instruction[12], out=aluY);
+
+    // ALU
+    ALU(
+        x=dOut,
+        y=aluY,
+        zx=instruction[11],
+        nx=instruction[10],
+        zy=instruction[9],
+        ny=instruction[8],
+        f=instruction[7],
+        no=instruction[6],
+        out=aluOut,
+        out=outM,
+        zr=zrOut,
+        ng=ngOut
+    );
+
+    // writeM: C-instruction and dest includes M (bit 3)
+    And(a=cInstruction, b=instruction[3], out=writeM);
+
+    // Jump logic
+    Not(in=zrOut, out=notZr);
+    Not(in=ngOut, out=notNg);
+    And(a=notZr,  b=notNg,  out=positive);
+
+    And(a=instruction[2], b=ngOut,     out=jlt);
+    And(a=instruction[1], b=zrOut,     out=jeq);
+    And(a=instruction[0], b=positive,  out=jgt);
+
+    Or(a=jlt, b=jeq, out=jle);
+    Or(a=jle, b=jgt, out=jumpCond);
+    And(a=cInstruction, b=jumpCond, out=doJump);
+
+    // PC
+    Not(in=doJump, out=inc);
+    PC(in=aOut, load=doJump, inc=inc, reset=reset, out[0..14]=pc);
+}
