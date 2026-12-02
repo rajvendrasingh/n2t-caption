@@ -99,7 +99,7 @@
     @32
     D=A
     @rowPtr
-    M=M+D
+    M=D+M
     // rowCount--
     @rowCount
     MD=M-1
